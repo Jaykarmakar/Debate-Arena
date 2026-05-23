@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Debate Arena</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f4f0; --surface: #ffffff; --surface2: #f0eeea;
+      --border: rgba(0,0,0,0.10); --border-md: rgba(0,0,0,0.18);
+      --text: #1a1917; --text-2: #6b6a67; --text-3: #9b9a97;
+      --blue-bg: #e6f1fb; --blue-text: #0c447c; --blue-border: #85b7eb;
+      --red-bg: #fcebeb; --red-text: #791f1f; --red-border: #f09595;
+      --green-bg: #eaf3de; --green-text: #27500a;
+      --amber-bg: #faeeda; --amber-text: #633806;
+      --radius-md: 8px; --radius-lg: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1b19; --surface: #242320; --surface2: #2c2b28;
+        --border: rgba(255,255,255,0.10); --border-md: rgba(255,255,255,0.18);
+        --text: #f0ede8; --text-2: #a8a7a3; --text-3: #6b6a66;
+        --blue-bg: #0c2540; --blue-text: #85b7eb; --blue-border: #185fa5;
+        --red-bg: #2d1010; --red-text: #f09595; --red-border: #791f1f;
+        --green-bg: #172004; --green-text: #97c459;
+        --amber-bg: #231500; --amber-text: #fac775;
+      }
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; padding: 2rem 1rem; }
+    .arena { width: 100%; max-width: 720px; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.75rem; }
+    .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; display: flex; align-items: center; gap: 8px; }
+    .live-badge { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; background: var(--red-bg); color: var(--red-text); border: 0.5px solid var(--red-border); padding: 4px 10px; border-radius: 20px; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .api-notice { background: var(--amber-bg); color: var(--amber-text); border-radius: var(--radius-lg); padding: 1rem 1.1rem; font-size: 13px; line-height: 1.7; margin-bottom: 1.5rem; }
+    .api-notice strong { font-weight: 600; }
+    .api-notice a { color: inherit; }
+    .api-key-row { display: flex; gap: 8px; margin-top: 0.75rem; }
+    .api-key-row input { flex: 1; font-size: 13px; }
+    .api-key-row button { font-size: 13px; padding: 8px 14px; }
+    #setup-view p { font-size: 14px; color: var(--text-2); line-height: 1.65; margin-bottom: 1.25rem; }
+    .topic-bar { display: flex; gap: 8px; margin-bottom: 1rem; }
+    .topic-bar input { flex: 1; }
+    .quick-topics { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .quick-label { font-size: 12px; color: var(--text-3); }
+    .quick-btn { font-size: 12px; padding: 4px 10px; background: var(--surface); color: var(--text-2); border: 0.5px solid var(--border-md); border-radius: 20px; cursor: pointer; transition: background 0.15s; }
+    .quick-btn:hover { background: var(--surface2); color: var(--text); }
+    input[type="text"], input[type="password"], textarea {
+      background: var(--surface); border: 0.5px solid var(--border-md); border-radius: var(--radius-md);
+      color: var(--text); font-family: inherit; font-size: 14px; padding: 9px 13px; transition: border-color 0.15s; width: 100%;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--blue-border); box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
+    button {
+      background: var(--surface); border: 0.5px solid var(--border-md); border-radius: var(--radius-md);
+      color: var(--text); cursor: pointer; font-family: inherit; font-size: 14px; padding: 9px 18px;
+      transition: background 0.15s, transform 0.1s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    button:hover { background: var(--surface2); }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    button.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+    button.primary:hover { opacity: 0.88; }
+    #debate-view { display: none; }
+    .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+    .side-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 0.9rem 1rem; }
+    .side-card.you { border-color: var(--blue-border); background: var(--blue-bg); }
+    .side-card.ai  { border-color: var(--red-border);  background: var(--red-bg); }
+    .side-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+    .side-card.you .side-label { color: var(--blue-text); }
+    .side-card.ai  .side-label { color: var(--red-text); }
+    .side-stance { font-size: 13px; font-style: italic; }
+    .side-card.you .side-stance { color: var(--blue-text); }
+    .side-card.ai  .side-stance { color: var(--red-text); }
+    .score-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 1.25rem; background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 0.9rem 1.25rem; }
+    .score-side { display: flex; flex-direction: column; gap: 2px; }
+    .score-side.you { align-items: flex-end; }
+    .score-num { font-size: 26px; font-weight: 700; line-height: 1; }
+    .score-side.you .score-num { color: var(--blue-text); }
+    .score-side.ai  .score-num { color: var(--red-text); }
+    .score-name { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+    .score-center { text-align: center; }
+    .round-label { font-size: 12px; color: var(--text-3); }
+    .round-num { font-size: 16px; font-weight: 600; color: var(--text); display: block; }
+    .progress-wrap { height: 4px; background: var(--surface2); border-radius: 2px; margin-bottom: 1.25rem; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--red-text); border-radius: 2px; transition: width 0.4s ease; opacity: 0.5; }
+    .chat { background: var(--surface2); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem; min-height: 240px; max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; margin-bottom: 1rem; scroll-behavior: smooth; }
+    .msg { display: flex; flex-direction: column; gap: 3px; max-width: 85%; }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.ai   { align-self: flex-start; align-items: flex-start; }
+    .msg.system { align-self: center; max-width: 100%; }
+    .msg-who { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+    .msg-bubble { font-size: 14px; line-height: 1.65; padding: 10px 14px; border-radius: var(--radius-lg); }
+    .msg.user .msg-bubble { background: var(--blue-bg); color: var(--blue-text); border: 0.5px solid var(--blue-border); border-bottom-right-radius: 4px; }
+    .msg.ai   .msg-bubble { background: var(--surface); color: var(--text); border: 0.5px solid var(--border-md); border-bottom-left-radius: 4px; }
+    .msg.system .msg-bubble { background: var(--amber-bg); color: var(--amber-text); border-radius: var(--radius-md); font-size: 13px; text-align: center; }
+    .score-flash { font-size: 12px; color: var(--text-3); padding: 3px 8px; background: var(--surface2); border-radius: 20px; border: 0.5px solid var(--border); display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; }
+    .input-row { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 0.75rem; }
+    .input-row textarea { flex: 1; height: 64px; resize: none; line-height: 1.5; border-radius: var(--radius-lg); }
+    .send-btn { height: 64px; width: 64px; justify-content: center; border-radius: var(--radius-lg); font-size: 20px; flex-shrink: 0; padding: 0; }
+    .new-btn { width: 100%; justify-content: center; }
+    .verdict-card { background: var(--green-bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.1rem 1.25rem; font-size: 14px; color: var(--green-text); line-height: 1.7; margin-bottom: 1rem; }
+    .verdict-card strong { font-size: 16px; font-weight: 600; display: block; margin-bottom: 6px; }
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border-md); border-top-color: var(--red-text); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: -2px; margin-right: 4px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 500px) {
+      .sides { grid-template-columns: 1fr; }
+      .score-bar { grid-template-columns: 1fr 1fr; }
+      .score-center { grid-column: 1 / -1; order: -1; }
+    }
+  </style>
+</head>
+<body>
+<div class="arena">
+  <div class="header">
+    <h1><i class="ti ti-tournament" aria-hidden="true"></i> AI Debate Arena</h1>
+    <span class="live-badge"><span class="live-dot"></span> Live</span>
+  </div>
+
+  <div class="api-notice" id="api-notice">
+    <strong>Free Gemini API key required</strong> — Get yours in seconds (no credit card) at
+    <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a>.
+    Paste it below and start debating!
+    <div class="api-key-row">
+      <input type="password" id="api-key-input" placeholder="AIza..." />
+      <button onclick="saveKey()"><i class="ti ti-check"></i> Save</button>
+    </div>
+  </div>
+
+  <div id="setup-view">
+    <p>Enter any debate topic. You argue <strong>FOR</strong> it — the AI argues <strong>AGAINST</strong> it. Best of 4 rounds, each argument scored live.</p>
+    <div class="topic-bar">
+      <input type="text" id="topic-input" placeholder="e.g. Social media does more harm than good" />
+      <button class="primary" onclick="startDebate()">Start <i class="ti ti-arrow-right"></i></button>
+    </div>
+    <div class="quick-topics">
+      <span class="quick-label">Try:</span>
+      <button class="quick-btn" onclick="setTopic('AI will replace most human jobs')">AI will replace most jobs</button>
+      <button class="quick-btn" onclick="setTopic('Homework should be abolished in schools')">Homework should be abolished</button>
+      <button class="quick-btn" onclick="setTopic('Space exploration is a waste of money')">Space exploration is wasteful</button>
+      <button class="quick-btn" onclick="setTopic('Social media does more harm than good')">Social media harms society</button>
+    </div>
+  </div>
+
+  <div id="debate-view">
+    <div class="sides">
+      <div class="side-card you">
+        <div class="side-label"><i class="ti ti-user" style="font-size:13px;"></i> You</div>
+        <div class="side-stance">Arguing <strong>FOR</strong> the topic</div>
+      </div>
+      <div class="side-card ai">
+        <div class="side-label"><i class="ti ti-robot" style="font-size:13px;"></i> AI Opponent</div>
+        <div class="side-stance">Arguing <strong>AGAINST</strong> the topic</div>
+      </div>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="progress-bar" style="width:0%"></div></div>
+    <div class="score-bar">
+      <div class="score-side you">
+        <span class="score-name">You</span>
+        <span class="score-num" id="score-you">0</span>
+      </div>
+      <div class="score-center">
+        <span class="round-label">Round</span>
+        <span class="round-num" id="round-num">1 / 4</span>
+      </div>
+      <div class="score-side ai">
+        <span class="score-name">AI</span>
+        <span class="score-num" id="score-ai">0</span>
+      </div>
+    </div>
+    <div class="chat" id="chat-box"></div>
+    <div id="verdict-area"></div>
+    <div class="input-row" id="input-area">
+      <textarea id="user-input" placeholder="Make your argument... (Enter to send, Shift+Enter for new line)" onkeydown="handleKey(event)"></textarea>
+      <button class="send-btn" onclick="sendArgument()" id="send-btn" aria-label="Send argument"><i class="ti ti-send"></i></button>
+    </div>
+    <button class="new-btn" onclick="resetDebate()"><i class="ti ti-refresh"></i> New debate</button>
+  </div>
+</div>
+
+<script>
+  const MAX_ROUNDS = 4;
+  let apiKey = '';
+  let state = { topic: '', history: [], round: 0, scoreYou: 0, scoreAI: 0, loading: false };
+
+  function saveKey() {
+    const k = document.getElementById('api-key-input').value.trim();
+    if (!k) { alert('Please paste your Gemini API key.'); return; }
+    apiKey = k;
+    document.getElementById('api-notice').style.display = 'none';
+  }
+
+  function setTopic(t) { document.getElementById('topic-input').value = t; }
+
+  function startDebate() {
+    const t = document.getElementById('topic-input').value.trim();
+    if (!t) { alert('Please enter a debate topic first.'); return; }
+    if (!apiKey) { alert('Please enter your free Gemini API key first.'); return; }
+    state = { topic: t, history: [], round: 0, scoreYou: 0, scoreAI: 0, loading: false };
+    document.getElementById('setup-view').style.display = 'none';
+    document.getElementById('debate-view').style.display = 'block';
+    updateScores();
+    addMessage('system', 'Topic: "' + t + '" — You argue FOR. AI argues AGAINST. Best of ' + MAX_ROUNDS + ' rounds!');
+  }
+
+  function addMessage(role, text) {
+    const box = document.getElementById('chat-box');
+    const wrap = document.createElement('div');
+    wrap.className = 'msg ' + role;
+    if (role !== 'system') {
+      const who = document.createElement('div');
+      who.className = 'msg-who';
+      who.textContent = role === 'user' ? 'You' : 'AI Opponent';
+      wrap.appendChild(who);
+    }
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+    box.appendChild(wrap);
+    box.scrollTop = box.scrollHeight;
+    return bubble;
+  }
+
+  function addScoreFlash(pts) {
+    const box = document.getElementById('chat-box');
+    const flash = document.createElement('div');
+    flash.className = 'score-flash';
+    flash.style.alignSelf = 'flex-end';
+    flash.innerHTML = '<i class="ti ti-star" style="font-size:12px;"></i> Your argument scored ' + pts + '/10';
+    box.appendChild(flash);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function setLoading(on) {
+    state.loading = on;
+    document.getElementById('send-btn').disabled = on;
+    document.getElementById('user-input').disabled = on;
+  }
+
+  function updateScores() {
+    document.getElementById('score-you').textContent = state.scoreYou;
+    document.getElementById('score-ai').textContent = state.scoreAI;
+    document.getElementById('round-num').textContent = Math.min(state.round + 1, MAX_ROUNDS) + ' / ' + MAX_ROUNDS;
+    document.getElementById('progress-bar').style.width = Math.round((state.round / MAX_ROUNDS) * 100) + '%';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendArgument(); }
+  }
+
+  async function sendArgument() {
+    if (state.loading) return;
+    const ta = document.getElementById('user-input');
+    const txt = ta.value.trim();
+    if (!txt) return;
+    ta.value = '';
+
+    addMessage('user', txt);
+    state.history.push('User argued: ' + txt);
+    state.round++;
+    updateScores();
+    setLoading(true);
+
+    const aiBubble = addMessage('ai', '');
+    const spinner = document.createElement('span');
+    spinner.className = 'spinner';
+    aiBubble.appendChild(spinner);
+
+    const isLast = state.round >= MAX_ROUNDS;
+
+    const prompt = 'You are a sharp, competitive debate opponent. The topic is: "' + state.topic + '".\n' +
+      'You MUST argue AGAINST this position always.\n\n' +
+      'Debate history:\n' + state.history.join('\n') + '\n\n' +
+      'Write your rebuttal in 2-4 punchy sentences. Then on a new line write:\n' +
+      'SCORE: X\n(0-10 rating of the user\'s latest argument — honest, most score 3-7)\n' +
+      (isLast ? 'Then: VERDICT: [one sentence on who won overall]\n' : '') +
+      '\nFormat:\n[rebuttal]\nSCORE: X' + (isLast ? '\nVERDICT: ...' : '');
+
+    try {
+      const res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + apiKey,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        }
+      );
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error ? err.error.message : 'API error ' + res.status);
+      }
+
+      const data = await res.json();
+      const full = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
+
+      const scoreMatch = full.match(/SCORE:\s*(\d+)/i);
+      const verdictMatch = full.match(/VERDICT:\s*(.+)/i);
+      const rebuttal = full.replace(/SCORE:\s*\d+/i, '').replace(/VERDICT:.+/i, '').trim();
+
+      spinner.remove();
+      aiBubble.textContent = rebuttal;
+      state.history.push('AI responded: ' + rebuttal);
+
+      if (scoreMatch) {
+        const pts = Math.min(10, Math.max(0, parseInt(scoreMatch[1])));
+        state.scoreYou += pts;
+        state.scoreAI += (10 - pts);
+        updateScores();
+        addScoreFlash(pts);
+      }
+
+      if (isLast) {
+        document.getElementById('input-area').style.display = 'none';
+        const winner = state.scoreYou > state.scoreAI ? 'You won the debate!' :
+                       state.scoreYou < state.scoreAI ? 'The AI won this round.' : "It's a tie!";
+        const icon = state.scoreYou > state.scoreAI ? 'ti-trophy' : state.scoreYou < state.scoreAI ? 'ti-robot' : 'ti-equal';
+        document.getElementById('verdict-area').innerHTML =
+          '<div class="verdict-card"><strong><i class="ti ' + icon + '"></i> ' + winner + '</strong>' +
+          (verdictMatch ? verdictMatch[1] : '') +
+          '<br><br>Final score &mdash; You: <strong>' + state.scoreYou + '</strong> &nbsp;|&nbsp; AI: <strong>' + state.scoreAI + '</strong></div>';
+        document.getElementById('progress-bar').style.width = '100%';
+      }
+
+    } catch (err) {
+      spinner.remove();
+      aiBubble.textContent = 'Error: ' + err.message;
+      aiBubble.style.color = 'var(--red-text)';
+    }
+    setLoading(false);
+  }
+
+  function resetDebate() {
+    state = { topic: '', history: [], round: 0, scoreYou: 0, scoreAI: 0, loading: false };
+    document.getElementById('chat-box').innerHTML = '';
+    document.getElementById('verdict-area').innerHTML = '';
+    document.getElementById('input-area').style.display = 'flex';
+    document.getElementById('user-input').disabled = false;
+    document.getElementById('send-btn').disabled = false;
+    document.getElementById('progress-bar').style.width = '0%';
+    document.getElementById('debate-view').style.display = 'none';
+    document.getElementById('setup-view').style.display = 'block';
+    document.getElementById('topic-input').value = '';
+  }
+</script>
+</body>
+</html>
